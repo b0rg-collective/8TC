@@ -8,7 +8,7 @@
 
 Date: December 3, 2026 (America/Chicago)
 
-Updated: December 8, 2026 (America/Chicago). Switched the proof of work to SHA-256, merge mined with Bitcoin Cash from launch. Changed addresses to start with 8TC. Added the planned future features section.
+Updated: December 8, 2026 (America/Chicago). Switched the proof of work to SHA-256, merge mined with Bitcoin Cash from launch. Changed addresses to start with 8TC. Added the planned future features section. Also on December 8, 2026: added cheap tokens and inscriptions, with OP_CAT, as launch features.
 
 Website: [https://shed-p00l.com](https://shed-p00l.com)
 
@@ -21,6 +21,8 @@ Until that node is released, treat this paper as a design for review. Numbers in
 8TC (ticker **8TC**) is a single-chain proof-of-work network. The work function is SHA-256 (SHA256d), the same proof of work Bitcoin and Bitcoin Cash use, so SHA-256 miners such as Bitaxes and Bitcoin or Bitcoin Cash ASICs can mine it. From launch, 8TC is planned to be merge mined (AuxPoW) with Bitcoin Cash: a Bitcoin Cash miner can do the work for both chains at once, so the large amount of mining power behind Bitcoin Cash helps protect 8TC.
 
 Blocks are targeted at 30 seconds. Spendable supply is exactly **7,000,000,009** 8TC. Genesis pays nothing and is not spendable. There is no premine and no developer fee in the consensus rules. The subsidy starts at 1,750 8TC per block and halves, by an integer right shift, every 2,000,000 blocks (about 1.9 years at the target spacing). Block 1 pays 1,759.28 8TC so the series lands on that supply exactly. Coinbase outputs mature after 100 blocks. Difficulty is Zawy LWMA-1 over a 60-block window, first applied at height 61.
+
+From launch, 8TC also supports cheap tokens and inscriptions (Ordinals-style inscriptions and BRC-20-style tokens), kept cheap by 30-second blocks and low fees, and OP_CAT is enabled at launch for smarter contracts and covenants. See section 7.
 
 The launch is meant to be lightning easy: a node built from the Litecoin Core codebase, using SHA-256 and merge mined with Bitcoin Cash, which pools and exchanges already understand. Future add-ons are pre-wired as dormant switches and left off at launch. Miners can later signal to turn a feature on, without a messy hard fork that splits the chain. Those reserved add-ons include optional quantum-safe addresses, MWEB privacy, Taproot, Lightning, a batch-signature system built only from public research, and a legacy-address sunset height. Two more ideas, a lock bonus (holder reward) and atomic swaps, are listed later as planned future features that are not being built yet.
 
@@ -117,6 +119,7 @@ LWMA limits how far one block can move the target. It does not stop a large mine
 | Native SegWit | bech32 human-readable part `8tc` (addresses look like `8tc1q…`) |
 | Legacy P2PKH | base58 version byte `0x12`, addresses start with `8` |
 | AuxPoW merge mining with Bitcoin Cash | on from launch |
+| Tokens, inscriptions, OP_CAT | on from launch (see section 7) |
 | MWEB, Taproot, quantum-safe addresses, batch signatures, sunset | reserved at genesis, dormant at launch |
 
 Coinbase maturity is the consensus constant 100. At a 30-second target that is 50 minutes. A coinbase output cannot be spent before then. The same 100-block rule is Litecoin's; 8TC does not lower it.
@@ -138,7 +141,18 @@ The legacy version byte was checked for this draft: with `0x12`, every possible 
 
 The wallet should never reuse addresses by default. A public key only becomes visible when coins are spent from that address. Using a fresh address every time keeps most coins hidden, including from a future quantum attacker. That costs nothing.
 
-## 7. Reserved add-ons
+## 7. Launch features: tokens, inscriptions, and OP_CAT
+
+These are **launch features**, on from the first block. They are not dormant switches and not later add-ons.
+
+- **Inscriptions.** Ordinals-style inscriptions let people attach data, such as text or pictures, to coins and keep it on the chain.
+- **Tokens.** BRC-20-style tokens let people create and move their own tokens on 8TC.
+- **Why they are cheap.** Blocks come every 30 seconds, and fees are planned to be low, so inscriptions and tokens on 8TC are cheap and quick to confirm.
+- **OP_CAT.** The OP_CAT script operation is enabled at launch. It joins two pieces of data together, which lets people write smarter contracts and covenants (rules about how coins may be spent later).
+
+In short: zero premine (all coins are mined), merge mined with Bitcoin Cash from launch, and cheap tokens and inscriptions with OP_CAT from launch.
+
+## 8. Reserved add-ons
 
 8TC is meant to launch as a plain coin and still have a Swiss Army knife of options ready for later. Each add-on below is reserved at genesis and left off unless the notes say otherwise: AuxPoW merge mining with Bitcoin Cash is planned from launch, and MWEB is already in the Litecoin Core code and kept unused by default. Activation is planned through miner signaling (BIP9 or BIP8-style version bits), not through a hard fork.
 
@@ -151,9 +165,9 @@ Spare slots in the script language, including Taproot, tapscript, and OP_SUCCESS
 | MWEB privacy | Optional private payments, the same system Litecoin already has. | In the code; off by default | Small | Inherited from Litecoin Core. Users opt in, so default blocks stay light. |
 | Lightning Network | Instant, low-fee payments on a side layer. | Later, as an ecosystem | Small | Works with SegWit and Taproot if 8TC stays a close Litecoin fork. |
 | Taproot scripts | Neater, more private spend conditions, plus spare hooks for later upgrades. | Later switch | Small | Litecoin already has Taproot. Pre-wire tapscript and OP_SUCCESS-style slots. |
-| Tokens and assets | Issue other assets on 8TC, for example in the style of Taproot Assets, Ordinals, or simple colored coins. | Later | Medium to large | Not a built-in Litecoin feature. The exact method is still an open choice. |
+| Tokens and inscriptions | Ordinals-style inscriptions and BRC-20-style tokens on 8TC, cheap thanks to 30-second blocks and low fees. | On from launch | Medium | Launch feature, not a dormant switch. See section 7. |
 | Atomic swaps | Trade 8TC for other coins without a middleman. | Planned future feature, not being built yet | Small | See the planned future features section. |
-| Covenants and vaults | Rules that limit how coins can be spent later, useful for safer custody. | Later | Large | Still research in the Bitcoin and Litecoin world. Do not count on this at launch. |
+| OP_CAT, covenants and vaults | Smarter contracts and covenants: rules that limit how coins can be spent later, useful for safer custody. | OP_CAT on from launch | Medium | OP_CAT is enabled at launch (see section 7). Other covenant designs are still research. |
 | Legacy-address sunset | A planned block after which old-style addresses can no longer receive coins. | Reserved at launch | Medium | Placeholder height at launch. Needs clear warning before it kicks in. |
 | Checkpoints / anti-51% | Extra brakes against a deep chain rewrite if hashrate is low. | Checkpoints at launch | Small | Checkpoints are already in Litecoin Core. Stronger defenses are extra work. |
 | Batch signatures | A way to check many signatures together, to keep later quantum-safe use lighter. | Later switch | Large | To be designed only from public research and public standards. It will not use Soqucoin's patented PAT. |
@@ -162,7 +176,7 @@ Effort in that table is a rough size of the work, not a cost or a timeline. Smal
 
 Fees should scale with size, so if larger quantum-safe signatures are later switched on, they pay their way and do not crowd out ordinary transactions.
 
-## 8. Quantum-safe path
+## 9. Quantum-safe path
 
 Mining stays as it is. There are two different quantum tricks, and they are not equal.
 
@@ -188,15 +202,15 @@ ML-DSA and SLH-DSA figures are from NIST FIPS 204 and FIPS 205, published August
 
 FN-DSA is the most compact of the three, but it is harder to implement safely, and the standard is not final. ML-DSA and SLH-DSA are published U.S. standards and can be used when that upgrade is built. Larger official sets exist; they are bigger still. The launch should leave room for the choice.
 
-## 9. Roadmap
+## 10. Roadmap
 
-**Phase 1: Lightning-fast launch.** Ship a node built from the Litecoin Core codebase, using SHA-256 and merge mined with Bitcoin Cash from launch, which pools and exchanges already understand. Every other add-on switch is reserved from day one and left off. The wallet does not reuse addresses. SHA-256 miners, and Bitcoin Cash pools that merge mine, can point at 8TC once it is up. This phase is the node, a desktop wallet, and pool support. It has not shipped as of this draft.
+**Phase 1: Lightning-fast launch.** Ship a node built from the Litecoin Core codebase, using SHA-256 and merge mined with Bitcoin Cash from launch, with cheap tokens and inscriptions and OP_CAT from the first block, which pools and exchanges already understand. Every other add-on switch is reserved from day one and left off. The wallet does not reuse addresses. SHA-256 miners, and Bitcoin Cash pools that merge mine, can point at 8TC once it is up. This phase is the node, a desktop wallet, and pool support. It has not shipped as of this draft.
 
 **Phase 2: Switch on add-ons.** Turn features on by miner signaling as they are ready, starting with the quantum-safe address type. Older software can still run. People move coins into the safer type when they want. Other reserved add-ons, including MWEB, Taproot, and batch signatures, can be switched on when each one is built and reviewed. This paper does not set calendar dates for those switches.
 
 **Phase 3: Legacy sunset.** At the planned block height, old-style addresses can no longer receive coins. That height should be set only when quantum risk is close enough, and with plenty of warning. A placeholder is reserved at launch so this does not require a messy later split.
 
-## 10. Related work
+## 11. Related work
 
 Soqucoin (SOQ) has had a mainnet since October 13, 2026. It uses ML-DSA-44 on every transaction from the first block (2,420-byte signature, 1,312-byte public key), 60-second blocks, DigiShield every block, and AuxPoW with Litecoin and Dogecoin from block 0. It is a Dogecoin Core fork. Its authors have published a Halborn audit with 30 findings remediated, 21 provisional patent applications, and a PAT batch-attestation design. Its SoquObscura confidential transactions were not active at the time of that description.
 
@@ -204,17 +218,19 @@ Soqucoin (SOQ) has had a mainnet since October 13, 2026. It uses ML-DSA-44 on ev
 
 8TC will stay on public NIST and BIP standards. It will not copy Soqucoin's patented pieces. The planned batch-signature add-on is a separate design from public research, not PAT.
 
-## 11. Risks and disclaimer
+## 12. Risks and disclaimer
 
 This is a draft for review, and the chain has not launched. The software will be experimental. A young proof-of-work chain can be reorganized, and LWMA does not prevent that. Because 8TC uses SHA-256, a large renter of SHA-256 mining power could try to attack it; merge mining with Bitcoin Cash from launch is the main protection against this. A bug in the fork, in a later upgrade, in MWEB, in quantum-safe signatures, or in a wallet can lose coins. Run a node you built yourself if you are going to hold a balance, and keep the wallet file and its passphrase offline from the pool host.
 
 Building ML-DSA, FN-DSA, SLH-DSA, or a batch-signature system is development and audit work, not a settings change. A specialist review should happen before those features are switched on. The sunset has to be announced early and clearly, or people could send coins to addresses that can no longer receive them.
 
+Tokens and inscriptions add data to the chain, so heavy use can make the chain bigger and raise fees for everyone. Cheap, frequent blocks help, but they do not remove that trade-off.
+
 The authors and the publisher of [shed-p00l.com](https://shed-p00l.com) do not promise that 8TC will have buyers, that an exchange will list it, that the pool will stay online, or that mining will return more value than the electricity it uses. 8TC is the unit of account of this chain. It is not a claim on the authors, on the pool, or on any asset. Nothing in this paper is financial advice, a solicitation, or an offer of a security.
 
 Review the eventual diff against Litecoin Core before you depend on it. The license for the node, including this paper when it is published with the software, will be stated in that repository. Until then, this draft is provided as is, without warranty, and is not a public release.
 
-## 12. Planned future features (not being built yet)
+## 13. Planned future features (not being built yet)
 
 The two ideas below are written down so they are not forgotten. They are **not implemented**, they are **not scheduled**, and they are not part of the launch rules.
 

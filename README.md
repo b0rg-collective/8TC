@@ -8,6 +8,8 @@
 
 It will be built from the Litecoin Core codebase and use SHA-256 proof of work, so SHA-256 miners such as Bitaxes and Bitcoin or Bitcoin Cash ASICs can mine it. Merge mining with Bitcoin Cash is its main protection against attacks from rented SHA-256 mining power. There is no premine and no developer fee in the consensus rules. Native addresses look like `8tc1q…` (bech32, lowercase). Legacy addresses start with `8`.
 
+**Launch features:** cheap tokens and inscriptions from day one (Ordinals-style inscriptions and BRC-20-style tokens, kept cheap by 30-second blocks and low fees), with OP_CAT enabled at launch for smarter contracts and covenants. In short: zero premine (all coins mined), merge mined with Bitcoin Cash from launch, and cheap tokens and inscriptions with OP_CAT from launch.
+
 Official website: [b0rgcoin.com](https://b0rgcoin.com)
 
 Mining pool: [shed-p00l.com](https://shed-p00l.com)
@@ -22,6 +24,7 @@ White paper: [8TC-whitepaper.md](8TC-whitepaper.md) ([PDF](8TC-whitepaper.pdf))
 | Block time | 30 seconds |
 | Supply | 7,000,000,009 8TC, no premine |
 | Address prefix | 8tc1 (native) / 8 (legacy) |
+| Tokens and inscriptions | Cheap Ordinals-style inscriptions and BRC-20-style tokens, OP_CAT enabled, from launch |
 | Status | Coming soon |
 
 ## Planned future features (not being built yet)
