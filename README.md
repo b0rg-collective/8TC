@@ -14,6 +14,10 @@ Official website: [b0rgcoin.com](https://b0rgcoin.com)
 
 Mining pool: [shed-p00l.com](https://shed-p00l.com)
 
+Block explorer: [8tc-explorer.shed-p00l.com](https://8tc-explorer.shed-p00l.com)
+
+Source code: [node-source branch](https://github.com/b0rg-collective/8TC/tree/node-source) · [8TC changes as one patch](source/8tc-core.patch)
+
 White paper: [8TC-whitepaper.md](8TC-whitepaper.md) ([PDF](8TC-whitepaper.pdf))
 
 ## Download Wallet (Windows, mainnet)
@@ -59,7 +63,7 @@ Genesis message: `8TC launch BCH 980961 000000000000000001527254cb32a607771583ad
 
 **Launch disclosure.** Blocks 1 through 19 were mined by the project's own address, `8c81Eovnu5bH3BhPdpnc8RbwqNTebK8SpR`, during launch testing. That address has mined 33 blocks in total (up to block 883, as of block 921), 57,759.28 8TC. All 8TC is mined, with no premine and no developer fee in the consensus rules.
 
-**Known limits.** The five seed relays are all run by ShedMiners, and there are no DNS seeds or checkpoints beyond genesis. The wallet is unsigned. The node source patch is not in this repository yet. There has been no third-party security audit. See the risks section of the white paper.
+**Known limits.** The five seed relays are all run by ShedMiners, and there are no DNS seeds or checkpoints beyond genesis. The wallet is unsigned. The node source is published on the [`node-source`](https://github.com/b0rg-collective/8TC/tree/node-source) branch, and every 8TC change is in [`source/8tc-core.patch`](source/8tc-core.patch). There has been no third-party security audit. See the risks section of the white paper.
 
 ## Planned future features (not being built yet)
 
@@ -77,6 +81,7 @@ The consensus rules, planned ideas, and the risk statement are in the white pape
 
 - B0RG website (with the 8TC section): [b0rgcoin.com](https://b0rgcoin.com) · [8TC section](https://b0rgcoin.com/#8tc)
 - Shed-P00l mining pool: [shed-p00l.com](https://shed-p00l.com)
+- 8TC block explorer: [8tc-explorer.shed-p00l.com](https://8tc-explorer.shed-p00l.com)
 - B0RG block explorer: [explorer.shed-p00l.com](https://explorer.shed-p00l.com)
 - AintPool (B0RG SOLO pool): [aintpool.com](https://aintpool.com)
 

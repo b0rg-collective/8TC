@@ -1,0 +1,988 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index dc613a76..37780deb 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -26,13 +26,13 @@ get_directory_property(precious_variables CACHE_VARIABLES)
+ #=============================
+ # Project / Package metadata
+ #=============================
+-set(CLIENT_NAME "Bitcoin Core")
++set(CLIENT_NAME "8TC Core")
+ set(CLIENT_VERSION_MAJOR 29)
+ set(CLIENT_VERSION_MINOR 1)
+ set(CLIENT_VERSION_BUILD 0)
+ set(CLIENT_VERSION_RC 0)
+ set(CLIENT_VERSION_IS_RELEASE "true")
+-set(COPYRIGHT_YEAR "2025")
++set(COPYRIGHT_YEAR "2026")
+ 
+ # During the enabling of the CXX and CXXOBJ languages, we modify
+ # CMake's compiler/linker invocation strings by appending the content
+@@ -64,7 +64,7 @@ endif()
+ 
+ set(COPYRIGHT_HOLDERS "The %s developers")
+ set(COPYRIGHT_HOLDERS_FINAL "The ${CLIENT_NAME} developers")
+-set(CLIENT_BUGREPORT "https://github.com/bitcoin/bitcoin/issues")
++set(CLIENT_BUGREPORT "https://github.com/b0rg-collective/8TC/issues")
+ 
+ #=============================
+ # Language setup
+diff --git a/src/chain.h b/src/chain.h
+index 1086045f..90e732f4 100644
+--- a/src/chain.h
++++ b/src/chain.h
+@@ -32,7 +32,7 @@ namespace node
+  * Maximum amount of time that a block timestamp is allowed to exceed the
+  * current time before the block will be accepted.
+  */
+-static constexpr int64_t MAX_FUTURE_BLOCK_TIME = 2 * 60 * 60;
++static constexpr int64_t MAX_FUTURE_BLOCK_TIME = 10 * 60; // 8TC: 10 min (30 s blocks + LWMA; Zawy recommends a low FTL)
+ 
+ /**
+  * Timestamp window used as a grace period by code that compares external
+diff --git a/src/chainparamsbase.cpp b/src/chainparamsbase.cpp
+index 060d519d..308229c6 100644
+--- a/src/chainparamsbase.cpp
++++ b/src/chainparamsbase.cpp
+@@ -41,15 +41,15 @@ std::unique_ptr<CBaseChainParams> CreateBaseChainParams(const ChainType chain)
+ {
+     switch (chain) {
+     case ChainType::MAIN:
+-        return std::make_unique<CBaseChainParams>("", 8332);
++        return std::make_unique<CBaseChainParams>("", 18881);
+     case ChainType::TESTNET:
+-        return std::make_unique<CBaseChainParams>("testnet3", 18332);
++        return std::make_unique<CBaseChainParams>("testnet", 28881);
+     case ChainType::TESTNET4:
+         return std::make_unique<CBaseChainParams>("testnet4", 48332);
+     case ChainType::SIGNET:
+         return std::make_unique<CBaseChainParams>("signet", 38332);
+     case ChainType::REGTEST:
+-        return std::make_unique<CBaseChainParams>("regtest", 18443);
++        return std::make_unique<CBaseChainParams>("regtest", 38881);
+     }
+     assert(false);
+ }
+diff --git a/src/common/args.cpp b/src/common/args.cpp
+index 833a0b28..d2cca8e2 100644
+--- a/src/common/args.cpp
++++ b/src/common/args.cpp
+@@ -36,7 +36,7 @@
+ #include <utility>
+ #include <variant>
+ 
+-const char * const BITCOIN_CONF_FILENAME = "bitcoin.conf";
++const char * const BITCOIN_CONF_FILENAME = "8tc.conf";
+ const char * const BITCOIN_SETTINGS_FILENAME = "settings.json";
+ 
+ ArgsManager gArgs;
+@@ -730,11 +730,11 @@ fs::path GetDefaultDataDir()
+ #ifdef WIN32
+     // Windows
+     // Check for existence of datadir in old location and keep it there
+-    fs::path legacy_path = GetSpecialFolderPath(CSIDL_APPDATA) / "Bitcoin";
++    fs::path legacy_path = GetSpecialFolderPath(CSIDL_APPDATA) / "8TC";
+     if (fs::exists(legacy_path)) return legacy_path;
+ 
+     // Otherwise, fresh installs can start in the new, "proper" location
+-    return GetSpecialFolderPath(CSIDL_LOCAL_APPDATA) / "Bitcoin";
++    return GetSpecialFolderPath(CSIDL_LOCAL_APPDATA) / "8TC";
+ #else
+     fs::path pathRet;
+     char* pszHome = getenv("HOME");
+@@ -744,10 +744,10 @@ fs::path GetDefaultDataDir()
+         pathRet = fs::path(pszHome);
+ #ifdef __APPLE__
+     // macOS
+-    return pathRet / "Library/Application Support/Bitcoin";
++    return pathRet / "Library/Application Support/8TC";
+ #else
+     // Unix-like
+-    return pathRet / ".bitcoin";
++    return pathRet / ".8tc";
+ #endif
+ #endif
+ }
+diff --git a/src/consensus/amount.h b/src/consensus/amount.h
+index f0eb4e07..d23e0a2c 100644
+--- a/src/consensus/amount.h
++++ b/src/consensus/amount.h
+@@ -23,7 +23,13 @@ static constexpr CAmount COIN = 100000000;
+  * critical; in unusual circumstances like a(nother) overflow bug that allowed
+  * for the creation of coins out of thin air modification could lead to a fork.
+  * */
+-static constexpr CAmount MAX_MONEY = 21000000 * COIN;
++/** 8TC: base subsidy (era 0) per block. */
++static constexpr CAmount EIGHTTC_BASE_SUBSIDY = 1750 * COIN;
++/** 8TC: extra paid once, by block 1, so the integer right-shift series totals exactly 7,000,000,009 8TC. */
++static constexpr CAmount EIGHTTC_BLOCK1_REMAINDER = 928000000; // 9.28 8TC
++/** 8TC: maximum spendable supply. */
++static constexpr CAmount EIGHTTC_MAX_SUPPLY = 7000000009LL * COIN;
++static constexpr CAmount MAX_MONEY = EIGHTTC_MAX_SUPPLY;
+ inline bool MoneyRange(const CAmount& nValue) { return (nValue >= 0 && nValue <= MAX_MONEY); }
+ 
+ #endif // BITCOIN_CONSENSUS_AMOUNT_H
+diff --git a/src/init.cpp b/src/init.cpp
+index 70615a19..a03cdac7 100644
+--- a/src/init.cpp
++++ b/src/init.cpp
+@@ -162,7 +162,7 @@ static const char* DEFAULT_ASMAP_FILENAME="ip_asn.map";
+ /**
+  * The PID file facilities.
+  */
+-static const char* BITCOIN_PID_FILENAME = "bitcoind.pid";
++static const char* BITCOIN_PID_FILENAME = "8tcd.pid";
+ /**
+  * True if this process has created a PID file.
+  * Used to determine whether we should remove the PID file on shutdown.
+diff --git a/src/kernel/chainparams.cpp b/src/kernel/chainparams.cpp
+index 59c6a1cc..b9d6c11e 100644
+--- a/src/kernel/chainparams.cpp
++++ b/src/kernel/chainparams.cpp
+@@ -72,11 +72,23 @@ static CBlock CreateGenesisBlock(const char* pszTimestamp, const CScript& genesi
+  */
+ static CBlock CreateGenesisBlock(uint32_t nTime, uint32_t nNonce, uint32_t nBits, int32_t nVersion, const CAmount& genesisReward)
+ {
++    // Bitcoin's genesis builder, still used by the unused upstream signet/testnet4 params.
+     const char* pszTimestamp = "The Times 03/Jan/2009 Chancellor on brink of second bailout for banks";
+     const CScript genesisOutputScript = CScript() << "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"_hex << OP_CHECKSIG;
+     return CreateGenesisBlock(pszTimestamp, genesisOutputScript, nTime, nNonce, nBits, nVersion, genesisReward);
+ }
+ 
++static CBlock CreateGenesisBlock8TC(uint32_t nTime, uint32_t nNonce, uint32_t nBits, int32_t nVersion, const CAmount& genesisReward)
++{
++    // 8TC (testnet/regtest) genesis: pays 0 to an unspendable OP_RETURN output.
++    const char* pszTimestamp = "8TC testnet 08/Dec/2026 ShedMiners: SHA-256, merge mined with BCH, zero premine";
++    const CScript genesisOutputScript = CScript() << OP_RETURN << std::vector<unsigned char>{'8', 'T', 'C'};
++    return CreateGenesisBlock(pszTimestamp, genesisOutputScript, nTime, nNonce, nBits, nVersion, genesisReward);
++}
++
++// 8TC MAINNET genesis message. Fill in a recent BCH block hash at launch (proves no pre-mining), then mine the nonce.
++static const char* EIGHTTC_MAIN_GENESIS_MSG = "8TC launch BCH 980961 000000000000000001527254cb32a607771583adbd7f7ca5f46d83d541d5527c";
++
+ /**
+  * Main network on which people trade goods and services.
+  */
+@@ -86,127 +98,81 @@ public:
+         m_chain_type = ChainType::MAIN;
+         consensus.signet_blocks = false;
+         consensus.signet_challenge.clear();
+-        consensus.nSubsidyHalvingInterval = 210000;
++        consensus.nSubsidyHalvingInterval = 2000000;
+         consensus.BIP16Height = 0;
+-        consensus.BIP34Height = 227931;
+-        consensus.BIP65Height = 388381; // 000000000000000004c2b624ed5d7756c508d90fd0da2c7c679febfa6c4735f0
+-        consensus.BIP66Height = 363725; // 00000000000000000379eaa19dce8c9b722d46ae6a57c2f1a988119488b50931
+-        consensus.CSVHeight = 419328; // 000000000000000004a1b34462cb8aeebd5799177f7a29cf28f2d1961716b5b5
+-        consensus.SegwitHeight = 481824; // 0000000000000000001c8018d9cb3b742ef25114f27563e3fc4a1902167f9893
+-        consensus.MinBIP9WarningHeight = 483840; // segwit activation height + miner confirmation window
++        consensus.BIP34Height = 1;
++        consensus.BIP34Hash = uint256{};
++        consensus.BIP65Height = 1;
++        consensus.BIP66Height = 1;
++        consensus.CSVHeight = 1;
++        consensus.SegwitHeight = 0;
++        consensus.MinBIP9WarningHeight = 0;
+         consensus.powLimit = uint256{"00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
+-        consensus.nPowTargetTimespan = 14 * 24 * 60 * 60; // two weeks
+-        consensus.nPowTargetSpacing = 10 * 60;
+         consensus.fPowAllowMinDifficultyBlocks = false;
++        consensus.nPowTargetTimespan = 60 * 30; // unused by LWMA (kept for BIP9 window maths)
++        consensus.nPowTargetSpacing = 30;       // 30-second blocks
+         consensus.enforce_BIP94 = false;
+         consensus.fPowNoRetargeting = false;
+         consensus.nRuleChangeActivationThreshold = 1815; // 90% of 2016
+-        consensus.nMinerConfirmationWindow = 2016; // nPowTargetTimespan / nPowTargetSpacing
++        consensus.nMinerConfirmationWindow = 2016;
+         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
+         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
+         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
+-        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].min_activation_height = 0; // No activation delay
++        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].min_activation_height = 0;
+ 
+-        // Deployment of Taproot (BIPs 340-342)
++        // 8TC: Taproot is DORMANT at launch (bit 2 reserved, never active until a later signalled deployment).
++        // Reserved version bits (documentation only, nothing built): 3 = quantum-safe addresses (witness v2 reserved),
++        // 4 = MWEB, 5 = batch signatures, 6 = legacy-address sunset. Lightning needs no consensus switch.
+         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].bit = 2;
+-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nStartTime = 1619222400; // April 24th, 2021
+-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = 1628640000; // August 11th, 2021
+-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 709632; // Approximately November 12th, 2021
++        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
++        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
++        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0;
+ 
+-        consensus.nMinimumChainWork = uint256{"0000000000000000000000000000000000000000b1f3b93b65b16d035a82be84"};
+-        consensus.defaultAssumeValid = uint256{"00000000000000000001b658dd1120e82e66d2790811f89ede9742ada3ed6d77"}; // 886157
++        consensus.nMinimumChainWork = uint256{};
++        consensus.defaultAssumeValid = uint256{};
+ 
+-        consensus.nAuxpowChainId = 0x0001;
+-        consensus.nAuxpowStartHeight = 19200;
++        // 8TC AuxPoW: merge mined with BCH from block 0. Chain ID 0x0838 (2104) is < 0x2000, so it can never
++        // equal a BCH parent's chain ID (BCH versions, even with version rolling, always have bit 29 set).
++        consensus.nAuxpowStartHeight = 0;
++        consensus.nAuxpowChainId = 0x0838;
+         consensus.fStrictChainId = true;
+-        consensus.nLegacyBlocksBefore = 19200;
+-
+-        /**
+-         * The message start string is designed to be unlikely to occur in normal data.
+-         * The characters are rarely used upper ASCII, not valid as UTF-8, and produce
+-         * a large 32-bit integer with any alignment.
+-         */
+-        pchMessageStart[0] = 0xf9;
+-        pchMessageStart[1] = 0xbe;
+-        pchMessageStart[2] = 0xb4;
++        consensus.nLegacyBlocksBefore = 0;
++
++        pchMessageStart[0] = 0xe8;
++        pchMessageStart[1] = 0x74;
++        pchMessageStart[2] = 0x63;
+         pchMessageStart[3] = 0xd9;
+-        nDefaultPort = 8333;
+-        nPruneAfterHeight = 100000;
+-        m_assumed_blockchain_size = 720;
+-        m_assumed_chain_state_size = 14;
++        nDefaultPort = 18880;
+ 
+-        genesis = CreateGenesisBlock(1231006505, 2083236893, 0x1d00ffff, 1, 50 * COIN);
++        // NOT LAUNCHED: the mainnet genesis nonce has not been mined (needs the owner's OK). Until it is,
++        // the node refuses to start on mainnet (genesis fails its proof-of-work check).
++        // To launch: put a recent BCH block in EIGHTTC_MAIN_GENESIS_MSG, choose nTime, run
++        // contrib/8tc/genesis.py, paste nonce + hashes here and restore the asserts below.
++        genesis = CreateGenesisBlock(EIGHTTC_MAIN_GENESIS_MSG, CScript() << OP_RETURN << std::vector<unsigned char>{'8', 'T', 'C'}, 1796793403, 436169511, 0x1d00ffff, 1, 0);
+         consensus.hashGenesisBlock = genesis.GetHash();
+-        assert(consensus.hashGenesisBlock == uint256{"000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f"});
+-        assert(genesis.hashMerkleRoot == uint256{"4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b"});
+-
+-        // Note that of those which support the service bits prefix, most only support a subset of
+-        // possible options.
+-        // This is fine at runtime as we'll fall back to using them as an addrfetch if they don't support the
+-        // service bits we want, but we should get them updated to support all service bits wanted by any
+-        // release ASAP to avoid it where possible.
+-        vSeeds.emplace_back("seed.bitcoin.sipa.be."); // Pieter Wuille, only supports x1, x5, x9, and xd
+-        vSeeds.emplace_back("dnsseed.bluematt.me."); // Matt Corallo, only supports x9
+-        vSeeds.emplace_back("dnsseed.bitcoin.dashjr-list-of-p2p-nodes.us."); // Luke Dashjr
+-        vSeeds.emplace_back("seed.bitcoin.jonasschnelli.ch."); // Jonas Schnelli, only supports x1, x5, x9, and xd
+-        vSeeds.emplace_back("seed.btc.petertodd.net."); // Peter Todd, only supports x1, x5, x9, and xd
+-        vSeeds.emplace_back("seed.bitcoin.sprovoost.nl."); // Sjors Provoost
+-        vSeeds.emplace_back("dnsseed.emzy.de."); // Stephan Oeste
+-        vSeeds.emplace_back("seed.bitcoin.wiz.biz."); // Jason Maurice
+-        vSeeds.emplace_back("seed.mainnet.achownodes.xyz."); // Ava Chow, only supports x1, x5, x9, x49, x809, x849, xd, x400, x404, x408, x448, xc08, xc48, x40c
+-
+-        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,0);
+-        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,5);
+-        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,128);
+-        base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x88, 0xB2, 0x1E};
+-        base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x88, 0xAD, 0xE4};
+-
+-        bech32_hrp = "bc";
+-
+-        vFixedSeeds = std::vector<uint8_t>(std::begin(chainparams_seed_main), std::end(chainparams_seed_main));
++        assert(consensus.hashGenesisBlock == uint256{"0000000076d2a94eabc67add591ad1f293c69584d4baa7ee07b01140aa90fcf0"});
++        assert(genesis.hashMerkleRoot == uint256{"d7f54ade97a17832b8730138801471f0257ad8917daca95a257f14365548a5c8"});
+ 
++        vSeeds.clear();
++        // 8TC launch seeds (BIP155: net 1 = IPv4, 4 bytes, port BE): the 5 ShedMiners relays
++        static const uint8_t eighttc_main_seeds[] = {0x01,0x04,0xae,0x8a,0x47,0xcd,0x49,0xc0,0x01,0x04,0x6c,0xa5,0x0f,0x67,0x49,0xc0,0x01,0x04,0xb2,0x80,0x06,0x75,0x49,0xc0,0x01,0x04,0x9f,0xdf,0xd6,0x9b,0x49,0xc0,0x01,0x04,0x05,0xde,0x27,0x69,0x49,0xc0};
++        vFixedSeeds = std::vector<uint8_t>(std::begin(eighttc_main_seeds), std::end(eighttc_main_seeds));
+         fDefaultConsistencyChecks = false;
+         m_is_mockable_chain = false;
++        checkpointData = {{{0, consensus.hashGenesisBlock}}}; // never empty (GetHeight() reads the last entry)
++        m_assumeutxo_data = {};
++        chainTxData = ChainTxData{0, 0, 0};
++        nPruneAfterHeight = 100000;
++        m_assumed_blockchain_size = 1;
++        m_assumed_chain_state_size = 1;
+ 
+-        checkpointData = {
+-            {
+-                { 11111, uint256{"0000000069e244f73d78e8fd29ba2fd2ed618bd6fa2ee92559f542fdb26e7c1d"}},
+-                { 33333, uint256{"000000002dd5588a74784eaa7ab0507a18ad16a236e7b1ce69f00d7ddfb5d0a6"}},
+-                { 74000, uint256{"0000000000573993a3c9e41ce34471c079dcf5f52a0e824a81e7f953b8661a20"}},
+-                {105000, uint256{"00000000000291ce28027faea320c8d2b054b2e0fe44a773f3eefb151d6bdc97"}},
+-                {134444, uint256{"00000000000005b12ffd4cd315cd34ffd4a594f430ac814c91184a0d42d2b0fe"}},
+-                {168000, uint256{"000000000000099e61ea72015e79632f216fe6cb33d7899acb35b75c8303b763"}},
+-                {193000, uint256{"000000000000059f452a5f7340de6682a977387c17010ff6e6c3bd83ca8b1317"}},
+-                {210000, uint256{"000000000000048b95347e83192f69cf0366076336c639f9b7228e9ba171342e"}},
+-                {216116, uint256{"00000000000001b4f4b433e81ee46494af945cf96014816a4e2370f11b23df4e"}},
+-                {225430, uint256{"00000000000001c108384350f74090433e7fcf79a606b8e797f065b130575932"}},
+-                {250000, uint256{"000000000000003887df1f29024b06fc2200b55f8af8f35453d7be294df2d214"}},
+-                {279000, uint256{"0000000000000001ae8c72a0b0c301f67e3afca10e819efa9041e458e9bd7e40"}},
+-                {295000, uint256{"00000000000000004d9b4ef50f0f9d686fd69db2e03af35a100370c64632a983"}},
+-            }
+-        };
+-
+-        m_assumeutxo_data = {
+-            {
+-                .height = 840'000,
+-                .hash_serialized = AssumeutxoHash{uint256{"a2a5521b1b5ab65f67818e5e8eccabb7171a517f9e2382208f77687310768f96"}},
+-                .m_chain_tx_count = 991032194,
+-                .blockhash = consteval_ctor(uint256{"0000000000000000000320283a032748cef8227873ff4872689bf23f1cda83a5"}),
+-            },
+-            {
+-                .height = 880'000,
+-                .hash_serialized = AssumeutxoHash{uint256{"dbd190983eaf433ef7c15f78a278ae42c00ef52e0fd2a54953782175fbadcea9"}},
+-                .m_chain_tx_count = 1145604538,
+-                .blockhash = consteval_ctor(uint256{"000000000000000000010b17283c3c400507969a9c2afd1dcf2082ec5cca2880"}),
+-            }
+-        };
++        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,0x12); // 18 -> addresses start with 8
++        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,0x1c); // 28 -> C
++        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,0x92); // 146 (0x80 + 0x12)
++        base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x88, 0xB2, 0x1E};
++        base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x88, 0xAD, 0xE4};
+ 
+-        chainTxData = ChainTxData{
+-            // Data from RPC: getchaintxstats 4096 00000000000000000001b658dd1120e82e66d2790811f89ede9742ada3ed6d77
+-            .nTime    = 1741017141,
+-            .tx_count = 1161875261,
+-            .dTxRate  = 4.620728156243148,
+-        };
++        bech32_hrp = "8tc";
+     }
+ };
+ 
+@@ -219,98 +185,79 @@ public:
+         m_chain_type = ChainType::TESTNET;
+         consensus.signet_blocks = false;
+         consensus.signet_challenge.clear();
+-        consensus.nSubsidyHalvingInterval = 210000;
++        consensus.nSubsidyHalvingInterval = 2000000;
+         consensus.BIP16Height = 0;
+-        consensus.BIP34Height = 21111;
+-        consensus.BIP65Height = 581885; // 00000000007f6655f22f98e72ed80d8b06dc761d5da09df0fa1dc4be4f861eb6
+-        consensus.BIP66Height = 330776; // 000000002104c8c45e99a8853285a3b592602a3ccde2b832481da85e9e4ba182
+-        consensus.CSVHeight = 770112; // 00000000025e930139bac5c6c31a403776da130831ab85be56578f3fa75369bb
+-        consensus.SegwitHeight = 834624; // 00000000002b980fcd729daaa248fd9316a5200e9b367f4ff2c42453e84201ca
+-        consensus.MinBIP9WarningHeight = 836640; // segwit activation height + miner confirmation window
+-        consensus.powLimit = uint256{"00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
+-        consensus.nPowTargetTimespan = 14 * 24 * 60 * 60; // two weeks
+-        consensus.nPowTargetSpacing = 10 * 60;
++        consensus.BIP34Height = 1;
++        consensus.BIP34Hash = uint256{};
++        consensus.BIP65Height = 1;
++        consensus.BIP66Height = 1;
++        consensus.CSVHeight = 1;
++        consensus.SegwitHeight = 0;
++        consensus.MinBIP9WarningHeight = 0;
++        consensus.powLimit = uint256{"000fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
+         consensus.fPowAllowMinDifficultyBlocks = true;
++        consensus.nPowTargetTimespan = 60 * 30; // unused by LWMA (kept for BIP9 window maths)
++        consensus.nPowTargetSpacing = 30;       // 30-second blocks
+         consensus.enforce_BIP94 = false;
+         consensus.fPowNoRetargeting = false;
+         consensus.nRuleChangeActivationThreshold = 1512; // 75% for testchains
+-        consensus.nMinerConfirmationWindow = 2016; // nPowTargetTimespan / nPowTargetSpacing
++        consensus.nMinerConfirmationWindow = 2016;
+         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
+         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
+         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
+-        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].min_activation_height = 0; // No activation delay
++        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].min_activation_height = 0;
+ 
+-        // Deployment of Taproot (BIPs 340-342)
++        // 8TC: Taproot is DORMANT at launch (bit 2 reserved, never active until a later signalled deployment).
++        // Reserved version bits (documentation only, nothing built): 3 = quantum-safe addresses (witness v2 reserved),
++        // 4 = MWEB, 5 = batch signatures, 6 = legacy-address sunset. Lightning needs no consensus switch.
+         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].bit = 2;
+-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nStartTime = 1619222400; // April 24th, 2021
+-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = 1628640000; // August 11th, 2021
+-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0; // No activation delay
++        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
++        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
++        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0;
+ 
+-        consensus.nMinimumChainWork = uint256{"0000000000000000000000000000000000000000000015f5e0c9f13455b0eb17"};
+-        consensus.defaultAssumeValid = uint256{"00000000000003fc7967410ba2d0a8a8d50daedc318d43e8baf1a9782c236a57"}; // 3974606
++        consensus.nMinimumChainWork = uint256{};
++        consensus.defaultAssumeValid = uint256{};
+ 
++        // 8TC AuxPoW: merge mined with BCH from block 0. Chain ID 0x0838 (2104) is < 0x2000, so it can never
++        // equal a BCH parent's chain ID (BCH versions, even with version rolling, always have bit 29 set).
+         consensus.nAuxpowStartHeight = 0;
+-        consensus.nAuxpowChainId = 0x0001;
+-        consensus.fStrictChainId = false;
+-        consensus.nLegacyBlocksBefore = -1;
++        consensus.nAuxpowChainId = 0x0838;
++        consensus.fStrictChainId = true;
++        consensus.nLegacyBlocksBefore = 0;
+ 
+-        pchMessageStart[0] = 0x0b;
+-        pchMessageStart[1] = 0x11;
+-        pchMessageStart[2] = 0x09;
++        pchMessageStart[0] = 0x0e;
++        pchMessageStart[1] = 0x8c;
++        pchMessageStart[2] = 0x54;
+         pchMessageStart[3] = 0x07;
+-        nDefaultPort = 18333;
+-        nPruneAfterHeight = 1000;
+-        m_assumed_blockchain_size = 200;
+-        m_assumed_chain_state_size = 19;
++        nDefaultPort = 28880;
+ 
+-        genesis = CreateGenesisBlock(1296688602, 414098458, 0x1d00ffff, 1, 50 * COIN);
++        genesis = CreateGenesisBlock8TC(1796752800, 10120, 0x1f0fffff, 1, 0);
+         consensus.hashGenesisBlock = genesis.GetHash();
+-        assert(consensus.hashGenesisBlock == uint256{"000000000933ea01ad0ee984209779baaec3ced90fa3f408719526f8d77f4943"});
+-        assert(genesis.hashMerkleRoot == uint256{"4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b"});
++        assert(consensus.hashGenesisBlock == uint256{"0002217e8f810bd47e157ac73e683143ba33600ca6e93d7ebf1483a02e8daa0f"});
++        assert(genesis.hashMerkleRoot == uint256{"3bd310498619fc370beca6f0dcefc9cf5f5dfb7e2fadf474733222192d8f4486"});
+ 
+-        vFixedSeeds.clear();
+         vSeeds.clear();
+-        // nodes with support for servicebits filtering should be at the top
+-        vSeeds.emplace_back("testnet-seed.bitcoin.jonasschnelli.ch.");
+-        vSeeds.emplace_back("seed.tbtc.petertodd.net.");
+-        vSeeds.emplace_back("seed.testnet.bitcoin.sprovoost.nl.");
+-        vSeeds.emplace_back("testnet-seed.bluematt.me."); // Just a static list of stable node(s), only supports x9
+-        vSeeds.emplace_back("seed.testnet.achownodes.xyz."); // Ava Chow, only supports x1, x5, x9, x49, x809, x849, xd, x400, x404, x408, x448, xc08, xc48, x40c
+-
+-        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,111);
+-        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,196);
+-        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,239);
+-        base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x35, 0x87, 0xCF};
+-        base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x35, 0x83, 0x94};
+-
+-        bech32_hrp = "tb";
+-
+-        vFixedSeeds = std::vector<uint8_t>(std::begin(chainparams_seed_test), std::end(chainparams_seed_test));
+-
++        vFixedSeeds.clear();
+         fDefaultConsistencyChecks = false;
+         m_is_mockable_chain = false;
+-
+         checkpointData = {
+             {
+-                {546, uint256{"000000002a936ca763904c3c35fce2f3556c559c0214345d31b1bcebf76acb70"}},
++                {0, uint256{"0002217e8f810bd47e157ac73e683143ba33600ca6e93d7ebf1483a02e8daa0f"}},
+             }
+         };
++        m_assumeutxo_data = {};
++        chainTxData = ChainTxData{0, 0, 0};
++        nPruneAfterHeight = 1000;
++        m_assumed_blockchain_size = 1;
++        m_assumed_chain_state_size = 1;
+ 
+-        m_assumeutxo_data = {
+-            {
+-                .height = 2'500'000,
+-                .hash_serialized = AssumeutxoHash{uint256{"f841584909f68e47897952345234e37fcd9128cd818f41ee6c3ca68db8071be7"}},
+-                .m_chain_tx_count = 66484552,
+-                .blockhash = consteval_ctor(uint256{"0000000000000093bcb68c03a9a168ae252572d348a2eaeba2cdf9231d73206f"}),
+-            }
+-        };
++        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,0x41); // 65 -> T
++        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,196);
++        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,239);
++        base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x35, 0x87, 0xCF};
++        base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x35, 0x83, 0x94};
+ 
+-        chainTxData = ChainTxData{
+-            // Data from RPC: getchaintxstats 4096 00000000000003fc7967410ba2d0a8a8d50daedc318d43e8baf1a9782c236a57
+-            .nTime    = 1741042082,
+-            .tx_count = 475477615,
+-            .dTxRate  = 17.15933950357594,
+-        };
++        bech32_hrp = "t8tc";
+     }
+ };
+ 
+@@ -552,7 +499,7 @@ public:
+         consensus.MinBIP9WarningHeight = 0;
+         consensus.powLimit = uint256{"7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
+         consensus.nPowTargetTimespan = 24 * 60 * 60; // one day
+-        consensus.nPowTargetSpacing = 10 * 60;
++        consensus.nPowTargetSpacing = 30;
+         consensus.fPowAllowMinDifficultyBlocks = true;
+         consensus.enforce_BIP94 = opts.enforce_bip94;
+         consensus.fPowNoRetargeting = true;
+@@ -565,7 +512,7 @@ public:
+         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].min_activation_height = 0; // No activation delay
+ 
+         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].bit = 2;
+-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nStartTime = Consensus::BIP9Deployment::ALWAYS_ACTIVE;
++        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE; // 8TC: dormant
+         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
+         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0; // No activation delay
+ 
+@@ -573,15 +520,15 @@ public:
+         consensus.defaultAssumeValid = uint256{};
+ 
+         consensus.nAuxpowStartHeight = 0;
+-        consensus.nAuxpowChainId = 0x0001;
++        consensus.nAuxpowChainId = 0x0838;
+         consensus.fStrictChainId = true;
+         consensus.nLegacyBlocksBefore = 0;
+ 
+         pchMessageStart[0] = 0xfa;
+-        pchMessageStart[1] = 0xbf;
+-        pchMessageStart[2] = 0xb5;
+-        pchMessageStart[3] = 0xda;
+-        nDefaultPort = 18444;
++        pchMessageStart[1] = 0xb8;
++        pchMessageStart[2] = 0xc4;
++        pchMessageStart[3] = 0xd8;
++        nDefaultPort = 38880;
+         nPruneAfterHeight = opts.fastprune ? 100 : 1000;
+         m_assumed_blockchain_size = 0;
+         m_assumed_chain_state_size = 0;
+@@ -612,10 +559,10 @@ public:
+             consensus.vDeployments[deployment_pos].min_activation_height = version_bits_params.min_activation_height;
+         }
+ 
+-        genesis = CreateGenesisBlock(1296688602, 2, 0x207fffff, 1, 50 * COIN);
++        genesis = CreateGenesisBlock8TC(1796752800, 0, 0x207fffff, 1, 0);
+         consensus.hashGenesisBlock = genesis.GetHash();
+-        assert(consensus.hashGenesisBlock == uint256{"0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206"});
+-        assert(genesis.hashMerkleRoot == uint256{"4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b"});
++        assert(consensus.hashGenesisBlock == uint256{"20f8244ffe63e70b7a2c65929de803cbd78f447889f63272ab59c631b734f676"});
++        assert(genesis.hashMerkleRoot == uint256{"3bd310498619fc370beca6f0dcefc9cf5f5dfb7e2fadf474733222192d8f4486"});
+ 
+         vFixedSeeds.clear(); //!< Regtest mode doesn't have any fixed seeds.
+         vSeeds.clear();
+@@ -626,32 +573,11 @@ public:
+ 
+         checkpointData = {
+             {
+-                {0, uint256{"0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206"}},
++                {0, uint256{"20f8244ffe63e70b7a2c65929de803cbd78f447889f63272ab59c631b734f676"}},
+             }
+         };
+ 
+-        m_assumeutxo_data = {
+-            {   // For use by unit tests
+-                .height = 110,
+-                .hash_serialized = AssumeutxoHash{uint256{"6657b736d4fe4db0cbc796789e812d5dba7f5c143764b1b6905612f1830609d1"}},
+-                .m_chain_tx_count = 111,
+-                .blockhash = consteval_ctor(uint256{"5dd7b94b2c61d979459c9de55113f3edfc7796a70f7a1e301dcb8dd86ceaa654"}),
+-            },
+-            {
+-                // For use by fuzz target src/test/fuzz/utxo_snapshot.cpp
+-                .height = 200,
+-                .hash_serialized = AssumeutxoHash{uint256{"4f34d431c3e482f6b0d67b64609ece3964dc8d7976d02ac68dd7c9c1421738f2"}},
+-                .m_chain_tx_count = 201,
+-                .blockhash = consteval_ctor(uint256{"5e93653318f294fb5aa339d00bbf8cf1c3515488ad99412c37608b139ea63b27"}),
+-            },
+-            {
+-                // For use by test/functional/feature_assumeutxo.py
+-                .height = 299,
+-                .hash_serialized = AssumeutxoHash{uint256{"a4bf3407ccb2cc0145c49ebba8fa91199f8a3903daf0883875941497d2493c27"}},
+-                .m_chain_tx_count = 334,
+-                .blockhash = consteval_ctor(uint256{"110c7a29b73ac879de667bee1bb52c1855f585354254937f02f83770df6dda6a"}),
+-            },
+-        };
++        m_assumeutxo_data = {};
+ 
+         chainTxData = ChainTxData{
+             0,
+@@ -659,13 +585,13 @@ public:
+             0
+         };
+ 
+-        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,111);
++        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,0x41);
+         base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,196);
+         base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,239);
+         base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x35, 0x87, 0xCF};
+         base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x35, 0x83, 0x94};
+ 
+-        bech32_hrp = "bcrt";
++        bech32_hrp = "r8tc";
+     }
+ };
+ 
+diff --git a/src/policy/feerate.h b/src/policy/feerate.h
+index 6bcb5ddf..cecb2265 100644
+--- a/src/policy/feerate.h
++++ b/src/policy/feerate.h
+@@ -14,7 +14,7 @@
+ #include <string>
+ #include <type_traits>
+ 
+-const std::string CURRENCY_UNIT = "BTC"; // One formatted unit
++const std::string CURRENCY_UNIT = "8TC"; // One formatted unit
+ const std::string CURRENCY_ATOM = "sat"; // One indivisible minimum value unit
+ 
+ /* Used to determine type of fee estimation requested */
+diff --git a/src/policy/policy.cpp b/src/policy/policy.cpp
+index 545387d1..0e1ae8ba 100644
+--- a/src/policy/policy.cpp
++++ b/src/policy/policy.cpp
+@@ -96,6 +96,11 @@ bool IsStandard(const CScript& scriptPubKey, const std::optional<unsigned>& max_
+             return false;
+         }
+     }
++    // 8TC: Taproot is dormant (never-active deployment, bit 2 reserved), so
++    // witness v1 outputs would be anyone-can-spend. Refuse to relay them.
++    if (whichType == TxoutType::WITNESS_V1_TAPROOT) {
++        return false;
++    }
+ 
+     return true;
+ }
+diff --git a/src/pow.cpp b/src/pow.cpp
+index 686b177f..5dd7eee6 100644
+--- a/src/pow.cpp
++++ b/src/pow.cpp
+@@ -11,40 +11,102 @@
+ #include <uint256.h>
+ #include <util/check.h>
+ 
++#include <vector>
++
++namespace {
++/** 8TC: Zawy LWMA-1 window. Difficulty is adjusted every block once this many exist. */
++static const int64_t EIGHTTC_LWMA_WINDOW = 60;
++/** Solvetime clamp, in multiples of the target spacing (Zawy's 6*T). */
++static const int64_t EIGHTTC_LWMA_SOLVETIME_CLAMP = 6;
++/** Hardest the next target may be, relative to the previous block (16x). */
++static const int EIGHTTC_LWMA_MAX_HARDER_BITS = 4;
++/** Easiest the next target may be, relative to the previous block (8x). */
++static const int EIGHTTC_LWMA_MAX_EASIER_BITS = 3;
++
++/**
++ * Zawy LWMA-1 (linear weighted moving average), same code as B0RG.
++ * https://github.com/zawy12/difficulty-algorithms/issues/3
++ * next_target = (average of the last N targets) * (weighted solvetimes) / k,  k = N*(N+1)*T/2
++ * Solvetimes clamped to [1, 6T]; result clamped to [prev/16, prev*8] and powLimit.
++ * While the tip height is below N the next target is powLimit, so the first
++ * LWMA-derived block is height N+1 = 61.
++ */
++unsigned int LwmaNextWorkRequired(const CBlockIndex* pindexLast, const Consensus::Params& params)
++{
++    const int64_t T = params.nPowTargetSpacing;
++    const int64_t N = EIGHTTC_LWMA_WINDOW;
++    const int64_t k = N * (N + 1) * T / 2;
++    const unsigned int nProofOfWorkLimit = UintToArith256(params.powLimit).GetCompact();
++
++    if (pindexLast->nHeight < N || pindexLast->pprev == nullptr) {
++        return nProofOfWorkLimit;
++    }
++
++    std::vector<int64_t> solvetimes(N);
++    arith_uint256 sum_target;
++    const CBlockIndex* block = pindexLast;
++    for (int i = N - 1; i >= 0; --i) {
++        if (block == nullptr || block->pprev == nullptr) {
++            return nProofOfWorkLimit;
++        }
++        solvetimes[i] = block->GetBlockTime() - block->pprev->GetBlockTime();
++        arith_uint256 target;
++        target.SetCompact(block->nBits);
++        sum_target += target / N; // divide per term: no overflow even at a 2^255 powLimit
++        block = block->pprev;
++    }
++
++    int64_t weighted = 0;
++    const int64_t max_solvetime = EIGHTTC_LWMA_SOLVETIME_CLAMP * T;
++    for (int i = 0; i < N; ++i) {
++        int64_t solvetime = solvetimes[i];
++        if (solvetime < 1) solvetime = 1;
++        if (solvetime > max_solvetime) solvetime = max_solvetime;
++        weighted += solvetime * (i + 1);
++    }
++    if (weighted < 1) weighted = 1;
++
++    arith_uint256 next = sum_target; // average of the last N targets
++    const arith_uint256 limit = UintToArith256(params.powLimit);
++    if (next.bits() + 20 > 256) {
++        next /= k;
++        next *= weighted;
++    } else {
++        next *= weighted;
++        next /= k;
++    }
++
++    arith_uint256 prev;
++    prev.SetCompact(pindexLast->nBits);
++    arith_uint256 min_target = prev >> EIGHTTC_LWMA_MAX_HARDER_BITS;
++    if (min_target == 0) min_target = 1;
++    arith_uint256 max_target = prev;
++    if (max_target.bits() + EIGHTTC_LWMA_MAX_EASIER_BITS < 256) max_target <<= EIGHTTC_LWMA_MAX_EASIER_BITS; else max_target = limit;
++    if (next < min_target) next = min_target;
++    if (next > max_target) next = max_target;
++
++    if (next > limit) next = limit;
++    if (next == 0) next = 1;
++    return next.GetCompact();
++}
++} // namespace
++
+ unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params& params)
+ {
+     assert(pindexLast != nullptr);
+-    unsigned int nProofOfWorkLimit = UintToArith256(params.powLimit).GetCompact();
+-
+-    // Only change once per difficulty adjustment interval
+-    if ((pindexLast->nHeight+1) % params.DifficultyAdjustmentInterval() != 0)
+-    {
+-        if (params.fPowAllowMinDifficultyBlocks)
+-        {
+-            // Special difficulty rule for testnet:
+-            // If the new block's timestamp is more than 2* 10 minutes
+-            // then allow mining of a min-difficulty block.
+-            if (pblock->GetBlockTime() > pindexLast->GetBlockTime() + params.nPowTargetSpacing*2)
+-                return nProofOfWorkLimit;
+-            else
+-            {
+-                // Return the last non-special-min-difficulty-rules-block
+-                const CBlockIndex* pindex = pindexLast;
+-                while (pindex->pprev && pindex->nHeight % params.DifficultyAdjustmentInterval() != 0 && pindex->nBits == nProofOfWorkLimit)
+-                    pindex = pindex->pprev;
+-                return pindex->nBits;
+-            }
+-        }
+-        return pindexLast->nBits;
++    const unsigned int nProofOfWorkLimit = UintToArith256(params.powLimit).GetCompact();
++
++    // Testnet only: a block whose timestamp is more than two spacings after
++    // its parent may use the minimum difficulty.
++    if (params.fPowAllowMinDifficultyBlocks && pblock != nullptr) {
++        if (pblock->GetBlockTime() > pindexLast->GetBlockTime() + params.nPowTargetSpacing * 2)
++            return nProofOfWorkLimit;
+     }
+ 
+-    // Go back by what we want to be 14 days worth of blocks
+-    int nHeightFirst = pindexLast->nHeight - (params.DifficultyAdjustmentInterval()-1);
+-    assert(nHeightFirst >= 0);
+-    const CBlockIndex* pindexFirst = pindexLast->GetAncestor(nHeightFirst);
+-    assert(pindexFirst);
++    if (params.fPowNoRetargeting)
++        return pindexLast->nBits;
+ 
+-    return CalculateNextWorkRequired(pindexLast, pindexFirst->GetBlockTime(), params);
++    return LwmaNextWorkRequired(pindexLast, params);
+ }
+ 
+ unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nFirstBlockTime, const Consensus::Params& params)
+@@ -88,50 +150,18 @@ unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nF
+ // or decrease beyond the permitted limits.
+ bool PermittedDifficultyTransition(const Consensus::Params& params, int64_t height, uint32_t old_nbits, uint32_t new_nbits)
+ {
+-    if (params.fPowAllowMinDifficultyBlocks) return true;
+-
+-    if (height % params.DifficultyAdjustmentInterval() == 0) {
+-        int64_t smallest_timespan = params.nPowTargetTimespan/4;
+-        int64_t largest_timespan = params.nPowTargetTimespan*4;
+-
+-        const arith_uint256 pow_limit = UintToArith256(params.powLimit);
+-        arith_uint256 observed_new_target;
+-        observed_new_target.SetCompact(new_nbits);
+-
+-        // Calculate the largest difficulty value possible:
+-        arith_uint256 largest_difficulty_target;
+-        largest_difficulty_target.SetCompact(old_nbits);
+-        largest_difficulty_target *= largest_timespan;
+-        largest_difficulty_target /= params.nPowTargetTimespan;
+-
+-        if (largest_difficulty_target > pow_limit) {
+-            largest_difficulty_target = pow_limit;
+-        }
+-
+-        // Round and then compare this new calculated value to what is
+-        // observed.
+-        arith_uint256 maximum_new_target;
+-        maximum_new_target.SetCompact(largest_difficulty_target.GetCompact());
+-        if (maximum_new_target < observed_new_target) return false;
+-
+-        // Calculate the smallest difficulty value possible:
+-        arith_uint256 smallest_difficulty_target;
+-        smallest_difficulty_target.SetCompact(old_nbits);
+-        smallest_difficulty_target *= smallest_timespan;
+-        smallest_difficulty_target /= params.nPowTargetTimespan;
+-
+-        if (smallest_difficulty_target > pow_limit) {
+-            smallest_difficulty_target = pow_limit;
+-        }
+-
+-        // Round and then compare this new calculated value to what is
+-        // observed.
+-        arith_uint256 minimum_new_target;
+-        minimum_new_target.SetCompact(smallest_difficulty_target.GetCompact());
+-        if (minimum_new_target > observed_new_target) return false;
+-    } else if (old_nbits != new_nbits) {
+-        return false;
+-    }
++    // 8TC: LWMA retargets every block, bounded to [old/16, old*8] (and powLimit).
++    if (params.fPowAllowMinDifficultyBlocks || params.fPowNoRetargeting) return true;
++    const arith_uint256 pow_limit = UintToArith256(params.powLimit);
++    arith_uint256 oldt, newt;
++    oldt.SetCompact(old_nbits);
++    newt.SetCompact(new_nbits);
++    arith_uint256 hi = oldt;
++    if (hi.bits() + 4 < 256) hi <<= 4; else hi = pow_limit; // generous slack for compact rounding
++    if (hi > pow_limit) hi = pow_limit;
++    arith_uint256 lo = oldt >> 5;
++    if (newt > hi) return false;
++    if (newt < lo) return false;
+     return true;
+ }
+ 
+diff --git a/src/qt/bitcoinunits.cpp b/src/qt/bitcoinunits.cpp
+index f73d83e4..2670dd75 100644
+--- a/src/qt/bitcoinunits.cpp
++++ b/src/qt/bitcoinunits.cpp
+@@ -31,9 +31,9 @@ QList<BitcoinUnit> BitcoinUnits::availableUnits()
+ QString BitcoinUnits::longName(Unit unit)
+ {
+     switch (unit) {
+-    case Unit::BTC: return QString("BTC");
+-    case Unit::mBTC: return QString("mBTC");
+-    case Unit::uBTC: return QString::fromUtf8("µBTC (bits)");
++    case Unit::BTC: return QString("8TC");
++    case Unit::mBTC: return QString("m8TC");
++    case Unit::uBTC: return QString::fromUtf8("µ8TC (bits)");
+     case Unit::SAT: return QString("Satoshi (sat)");
+     } // no default case, so the compiler can warn about missing cases
+     assert(false);
+@@ -53,9 +53,9 @@ QString BitcoinUnits::shortName(Unit unit)
+ QString BitcoinUnits::description(Unit unit)
+ {
+     switch (unit) {
+-    case Unit::BTC: return QString("Bitcoins");
+-    case Unit::mBTC: return QString("Milli-Bitcoins (1 / 1" THIN_SP_UTF8 "000)");
+-    case Unit::uBTC: return QString("Micro-Bitcoins (bits) (1 / 1" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
++    case Unit::BTC: return QString("8TC");
++    case Unit::mBTC: return QString("Milli-8TC (1 / 1" THIN_SP_UTF8 "000)");
++    case Unit::uBTC: return QString("Micro-8TC (bits) (1 / 1" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
+     case Unit::SAT: return QString("Satoshi (sat) (1 / 100" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
+     } // no default case, so the compiler can warn about missing cases
+     assert(false);
+diff --git a/src/qt/guiconstants.h b/src/qt/guiconstants.h
+index 30ffa302..b1da23c2 100644
+--- a/src/qt/guiconstants.h
++++ b/src/qt/guiconstants.h
+@@ -46,13 +46,13 @@ static const int TOOLTIP_WRAP_THRESHOLD = 80;
+ /* Number of frames in spinner animation */
+ #define SPINNER_FRAMES 36
+ 
+-#define QAPP_ORG_NAME "Bitcoin"
+-#define QAPP_ORG_DOMAIN "bitcoin.org"
+-#define QAPP_APP_NAME_DEFAULT "Bitcoin-Qt"
+-#define QAPP_APP_NAME_TESTNET "Bitcoin-Qt-testnet"
+-#define QAPP_APP_NAME_TESTNET4 "Bitcoin-Qt-testnet4"
+-#define QAPP_APP_NAME_SIGNET "Bitcoin-Qt-signet"
+-#define QAPP_APP_NAME_REGTEST "Bitcoin-Qt-regtest"
++#define QAPP_ORG_NAME "8TC"
++#define QAPP_ORG_DOMAIN "shed-p00l.com"
++#define QAPP_APP_NAME_DEFAULT "8TC-Qt"
++#define QAPP_APP_NAME_TESTNET "8TC-Qt-testnet"
++#define QAPP_APP_NAME_TESTNET4 "8TC-Qt-testnet4"
++#define QAPP_APP_NAME_SIGNET "8TC-Qt-signet"
++#define QAPP_APP_NAME_REGTEST "8TC-Qt-regtest"
+ 
+ /* One gigabyte (GB) in bytes */
+ static constexpr uint64_t GB_BYTES{1000000000};
+diff --git a/src/rpc/auxpow_miner.cpp b/src/rpc/auxpow_miner.cpp
+index 36252107..6426f41c 100644
+--- a/src/rpc/auxpow_miner.cpp
++++ b/src/rpc/auxpow_miner.cpp
+@@ -33,11 +33,11 @@ void auxMiningCheck(const node::NodeContext& node)
+   if (connman.GetNodeCount (ConnectionDirection::Both) == 0
+         && !Params ().MineBlocksOnDemand ())
+     throw JSONRPCError (RPC_CLIENT_NOT_CONNECTED,
+-                        "Namecoin is not connected!");
++                        "8TC is not connected!");
+ 
+   if (chainman.IsInitialBlockDownload () && !Params ().MineBlocksOnDemand ())
+     throw JSONRPCError (RPC_CLIENT_IN_INITIAL_DOWNLOAD,
+-                        "Namecoin is downloading blocks...");
++                        "8TC is downloading blocks...");
+ 
+   /* This should never fail, since the chain is already
+      past the point of merge-mining start.  Check nevertheless.  */
+diff --git a/src/rpc/blockchain.cpp b/src/rpc/blockchain.cpp
+index 9f09edeb..aa71cee3 100644
+--- a/src/rpc/blockchain.cpp
++++ b/src/rpc/blockchain.cpp
+@@ -886,7 +886,8 @@ static RPCHelpMan getblock()
+     auto result = blockToJSON(chainman.m_blockman, block, *tip, *pblockindex, tx_verbosity, chainman.GetConsensus().powLimit);
+ 
+     if (block.auxpow)
+-        result.pushKV("auxpow", AuxpowToJSON(*block.auxpow, verbosity >= 1, chainman.ActiveChainstate()));
++        // 8TC: verbosity 1 gives the parent header as hex (Dogecoin-compatible, what Miningcore expects); 2+ gives JSON.
++        result.pushKV("auxpow", AuxpowToJSON(*block.auxpow, verbosity >= 2, chainman.ActiveChainstate()));
+ 
+     return result;
+ },
+diff --git a/src/script/interpreter.cpp b/src/script/interpreter.cpp
+index 8a7b9ecb..ef8073bb 100644
+--- a/src/script/interpreter.cpp
++++ b/src/script/interpreter.cpp
+@@ -451,8 +451,8 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript&
+                 }
+             }
+ 
+-            if (opcode == OP_CAT ||
+-                opcode == OP_SUBSTR ||
++            // 8TC: OP_CAT is enabled from genesis (520-byte result limit).
++            if (                opcode == OP_SUBSTR ||
+                 opcode == OP_LEFT ||
+                 opcode == OP_RIGHT ||
+                 opcode == OP_INVERT ||
+@@ -867,6 +867,20 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript&
+                 break;
+ 
+ 
++                case OP_CAT:
++                {
++                    // 8TC: (x1 x2 -- x1||x2), result limited to MAX_SCRIPT_ELEMENT_SIZE
++                    if (stack.size() < 2)
++                        return set_error(serror, SCRIPT_ERR_INVALID_STACK_OPERATION);
++                    valtype& vch1 = stacktop(-2);
++                    valtype& vch2 = stacktop(-1);
++                    if (vch1.size() + vch2.size() > MAX_SCRIPT_ELEMENT_SIZE)
++                        return set_error(serror, SCRIPT_ERR_PUSH_SIZE);
++                    vch1.insert(vch1.end(), vch2.begin(), vch2.end());
++                    popstack(stack);
++                }
++                break;
++
+                 case OP_SIZE:
+                 {
+                     // (in -- in size)
+diff --git a/src/validation.cpp b/src/validation.cpp
+index 8cb0e5b7..7c9ce95a 100644
+--- a/src/validation.cpp
++++ b/src/validation.cpp
+@@ -1992,14 +1992,20 @@ bool CheckProofOfWork(const CBlockHeader& block, const Consensus::Params& params
+ 
+ CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)
+ {
+-    int halvings = nHeight / consensusParams.nSubsidyHalvingInterval;
+-    // Force block reward to zero when right shift is undefined.
++    // 8TC: genesis pays nothing (and is never connected). Heights 1..interval
++    // are era 0 (1,750 8TC), interval+1.. era 1, etc. Block 1 also carries the
++    // 9.28 8TC remainder so the series sums to exactly 7,000,000,009 8TC.
++    if (nHeight <= 0)
++        return 0;
++    int halvings = (nHeight - 1) / consensusParams.nSubsidyHalvingInterval;
+     if (halvings >= 64)
+         return 0;
+-
+-    CAmount nSubsidy = 50 * COIN;
+-    // Subsidy is cut in half every 210,000 blocks which will occur approximately every 4 years.
++    CAmount nSubsidy = EIGHTTC_BASE_SUBSIDY;
+     nSubsidy >>= halvings;
++    if (nSubsidy == 0)
++        return 0;
++    if (nHeight == 1)
++        nSubsidy += EIGHTTC_BLOCK1_REMAINDER;
+     return nSubsidy;
+ }
+ 
+diff --git a/src/wallet/wallet.cpp b/src/wallet/wallet.cpp
+index 09eda0c2..403808d0 100644
+--- a/src/wallet/wallet.cpp
++++ b/src/wallet/wallet.cpp
+@@ -3780,6 +3780,8 @@ void CWallet::SetupDescriptorScriptPubKeyMans(WalletBatch& batch, const CExtKey&
+     AssertLockHeld(cs_wallet);
+     for (bool internal : {false, true}) {
+         for (OutputType t : OUTPUT_TYPES) {
++            // 8TC: Taproot is dormant at launch, so new wallets get no tr() (bech32m) descriptors.
++            if (t == OutputType::BECH32M) continue;
+             SetupDescriptorScriptPubKeyMan(batch, master_key, t, internal);
+         }
+     }
