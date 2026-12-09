@@ -4,11 +4,11 @@
 
 # 8TC
 
-8TC is a SHA-256 coin in the B0RG family, from the B0RG Collective. **Mainnet has been live since December 8, 2026** (11:16 PM CST), and it is merge mined with Bitcoin Cash (BCH).
+8TC is a SHA-256 coin in the B0RG family, from the B0RG Collective. **Mainnet has been live since December 8, 2026** (11:16 PM CST).
 
-It is built from Bitcoin Core 29.1 with Namecoin's merge-mining (AuxPoW) code, and uses SHA-256 proof of work, so SHA-256 miners such as Bitaxes and Bitcoin or Bitcoin Cash ASICs can mine it. Merge mining with Bitcoin Cash is its main protection against attacks from rented SHA-256 mining power. There is no premine and no developer fee in the consensus rules. Native addresses look like `8tc1q…` (bech32, lowercase). Legacy addresses start with `8`.
+It is built from Bitcoin Core 29.1 with Namecoin's merge-mining (AuxPoW) code, and uses SHA-256 proof of work, so SHA-256 miners such as Bitaxes and Bitcoin or Bitcoin Cash ASICs can mine it. 8TC is an AuxPoW chain: it can be **merge mined with any SHA-256 coin** (Bitcoin, Bitcoin Cash, and others), and it can also be mined on its own. The rules do not name a parent coin and do not require merge mining. ShedMiners' own pools use Bitcoin Cash as the parent. There is no premine and no developer fee in the consensus rules. Native addresses look like `8tc1q…` (bech32, lowercase). Legacy addresses start with `8`.
 
-**Launch features:** cheap tokens and inscriptions from day one (Ordinals-style inscriptions and BRC-20-style tokens, kept cheap by 30-second blocks and low fees), with OP_CAT enabled at launch for smarter contracts and covenants. In short: zero premine (all coins mined), merge mined with Bitcoin Cash from launch, and cheap tokens and inscriptions with OP_CAT from launch.
+**What is live:** SHA-256 AuxPoW from block 0, 30-second blocks, OP_CAT enabled from block 0, zero premine (all coins mined). **What is not available yet:** Taproot is off for now, so Ordinals-style inscriptions and BRC-20-style tokens (which depend on Taproot) are not available yet.
 
 Official website: [b0rgcoin.com](https://b0rgcoin.com)
 
@@ -22,30 +22,54 @@ White paper: [8TC-whitepaper.md](8TC-whitepaper.md) ([PDF](8TC-whitepaper.pdf))
 
 - This is the **mainnet** wallet. It uses mainnet by default.
 - The wallet is unsigned, so Windows SmartScreen may warn you: click **More info**, then **Run anyway**.
-- SHA-256 of the zip: `b88ba5a67bb4e3af944a50dd6c5b5e9de23cbab2cd18563a5edc145e31b7feee`
-- Direct mirror: [b0rgcoin.com/downloads/8TC-Wallet-v1.0.0-mainnet-win64.zip](https://b0rgcoin.com/downloads/8TC-Wallet-v1.0.0-mainnet-win64.zip)
+- Checksum, as listed in [SHA256SUMS.txt](https://github.com/b0rg-collective/8TC/releases/download/v1.0.0/SHA256SUMS.txt) on the release (check it before you run the wallet):
+
+  ```
+  b88ba5a67bb4e3af944a50dd6c5b5e9de23cbab2cd18563a5edc145e31b7feee  8TC-Wallet-v1.0.0-mainnet-win64.zip
+  ```
+
+- Direct mirror: [b0rgcoin.com/downloads/8TC-Wallet-v1.0.0-mainnet-win64.zip](https://b0rgcoin.com/downloads/8TC-Wallet-v1.0.0-mainnet-win64.zip) (same file, [SHA256SUMS.txt](https://b0rgcoin.com/downloads/SHA256SUMS.txt))
+
+## Chain facts
 
 Mainnet genesis hash: `0000000076d2a94eabc67add591ad1f293c69584d4baa7ee07b01140aa90fcf0`
+
+Genesis message: `8TC launch BCH 980961 000000000000000001527254cb32a607771583adbd7f7ca5f46d83d541d5527c` (the hash of Bitcoin Cash block 980961, found nine minutes before genesis, so genesis could not have been created before that block existed). The genesis block pays 0 and is not spendable.
 
 | | |
 |---|---|
 | Name and ticker | 8TC |
 | Family | B0RG Collective |
-| Proof of work | SHA-256, merge mined with Bitcoin Cash (BCH) from launch |
-| Block time | 30 seconds |
-| Supply | 7,000,000,009 8TC, no premine |
-| Address prefix | 8tc1 (native) / 8 (legacy) |
-| Tokens and inscriptions | Cheap Ordinals-style inscriptions and BRC-20-style tokens, OP_CAT enabled, from launch |
+| Codebase | Bitcoin Core 29.1 + Namecoin AuxPoW |
+| Proof of work | SHA-256 (SHA256d). AuxPoW from block 0: merge mined with any SHA-256 coin, or mined on its own |
+| AuxPoW chain ID | `0x0838` (2104) |
+| Block time | 30 seconds (target) |
+| Difficulty | Zawy LWMA-1, 60-block window, every block, from height 61 |
+| Reward | 1,750 8TC per block, halves every 2,000,000 blocks (about 1.9 years). Block 1 pays 1,759.28 8TC |
+| Supply | 7,000,000,009 8TC, no premine, no developer fee |
+| Coinbase maturity | 100 blocks |
+| Address prefixes | `8tc1` bech32 (native) / `8` legacy / `C` script-hash |
+| Scripts | OP_CAT enabled from block 0 (520-byte limit). Taproot off for now |
+| Ports | P2P 18880, RPC 18881 (local use) |
+| Seeds (built in, P2P 18880) | `174.138.71.205` (New York), `108.165.15.103` (Houston), `178.128.6.117` (San Francisco), `159.223.214.155` (Amsterdam), `5.222.39.105` (Helsinki) |
+| Pools (ShedMiners, BCH parent) | PROP on port 3380, SOLO on port 4380, at [shed-p00l.com/pool/8tc](https://shed-p00l.com/pool/8tc) |
 | Status | Mainnet live since December 8, 2026 |
+
+**Merge mining is optional.** The consensus rules accept standalone blocks and any SHA-256 parent chain, so merge mining adds a parent chain's security only as far as its miners take part. Details and a dated mainnet snapshot are in section 3.1 of the white paper.
+
+**Launch disclosure.** Blocks 1 through 19 were mined by the project's own address, `8c81Eovnu5bH3BhPdpnc8RbwqNTebK8SpR`, during launch testing. That address has mined 33 blocks in total (up to block 883, as of block 921), 57,759.28 8TC. All 8TC is mined, with no premine and no developer fee in the consensus rules.
+
+**Known limits.** The five seed relays are all run by ShedMiners, and there are no DNS seeds or checkpoints beyond genesis. The wallet is unsigned. The node source patch is not in this repository yet. There has been no third-party security audit. See the risks section of the white paper.
 
 ## Planned future features (not being built yet)
 
 These ideas are listed for the record. They are **not implemented** and **not scheduled**.
 
-- **Lock bonus (holder reward).** A holder can choose to lock 8TC for a set time, such as 3, 6, or 12 months, using time-locks. When the lock ends and the coins are unlocked, a bonus is paid from a reserved part of the supply. This would need review before it is ever enabled.
+- **CD-style time-lock reward.** A holder can choose to lock 8TC for a set time, such as 3, 6, or 12 months, using time-locks. Like a certificate of deposit, the coins stay locked until the end, and when the lock ends a reward is paid from a reserved part of the supply. This would need review before it is ever enabled.
 - **Atomic swaps.** People could swap 8TC directly with other coins, such as BCH, BTC, LTC, or DOGE, peer to peer, using hash time-locked contracts. No middleman holds anyone's coins.
+- **Also planned only:** quantum-safe addresses, Lightning, a batch-signature system, a legacy-address sunset, and switching Taproot on.
 
-The consensus rules, reserved add-ons, planned future features, and the risk statement are in the white paper. Do not treat this README as an offer to sell coins.
+The consensus rules, planned ideas, and the risk statement are in the white paper. Do not treat this README as an offer to sell coins.
 
 ## Community & Links
 
