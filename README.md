@@ -4,7 +4,7 @@
 
 # 8TC
 
-8TC is a SHA-256 coin in the B0RG family (testnet running, mainnet coming soon), from the B0RG Collective. It is planned to be merge mined with Bitcoin Cash (BCH) from launch.
+8TC is a SHA-256 coin in the B0RG family, from the B0RG Collective. **Mainnet has been live since December 8, 2026** (11:16 PM CST), and it is merge mined with Bitcoin Cash (BCH).
 
 It is built from Bitcoin Core 29.1 with Namecoin's merge-mining (AuxPoW) code, and uses SHA-256 proof of work, so SHA-256 miners such as Bitaxes and Bitcoin or Bitcoin Cash ASICs can mine it. Merge mining with Bitcoin Cash is its main protection against attacks from rented SHA-256 mining power. There is no premine and no developer fee in the consensus rules. Native addresses look like `8tc1q…` (bech32, lowercase). Legacy addresses start with `8`.
 
@@ -16,6 +16,17 @@ Mining pool: [shed-p00l.com](https://shed-p00l.com)
 
 White paper: [8TC-whitepaper.md](8TC-whitepaper.md) ([PDF](8TC-whitepaper.pdf))
 
+## Download Wallet (Windows, mainnet)
+
+**[Download 8TC Wallet v1.0.0 (Mainnet) for Windows](https://github.com/b0rg-collective/8TC/releases/tag/v1.0.0)** (`8TC-Wallet-v1.0.0-mainnet-win64.zip`)
+
+- This is the **mainnet** wallet. It uses mainnet by default.
+- The wallet is unsigned, so Windows SmartScreen may warn you: click **More info**, then **Run anyway**.
+- SHA-256 of the zip: `b88ba5a67bb4e3af944a50dd6c5b5e9de23cbab2cd18563a5edc145e31b7feee`
+- Direct mirror: [b0rgcoin.com/downloads/8TC-Wallet-v1.0.0-mainnet-win64.zip](https://b0rgcoin.com/downloads/8TC-Wallet-v1.0.0-mainnet-win64.zip)
+
+Mainnet genesis hash: `0000000076d2a94eabc67add591ad1f293c69584d4baa7ee07b01140aa90fcf0`
+
 | | |
 |---|---|
 | Name and ticker | 8TC |
@@ -25,7 +36,7 @@ White paper: [8TC-whitepaper.md](8TC-whitepaper.md) ([PDF](8TC-whitepaper.pdf))
 | Supply | 7,000,000,009 8TC, no premine |
 | Address prefix | 8tc1 (native) / 8 (legacy) |
 | Tokens and inscriptions | Cheap Ordinals-style inscriptions and BRC-20-style tokens, OP_CAT enabled, from launch |
-| Status | Testnet running; mainnet coming soon |
+| Status | Mainnet live since December 8, 2026 |
 
 ## Planned future features (not being built yet)
 
