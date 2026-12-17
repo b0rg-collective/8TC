@@ -1,10 +1,10 @@
-# 8TC
+# 8TC - Hive Mind Coin
 
 <p align="center">
   <img src="8tc-logo.jpg" alt="8TC logo" width="140">
 </p>
 
-**White paper.** 8TC mainnet is live. This paper describes the rules the live software enforces, the facts anyone can check on the chain, and a short list of ideas that are planned only and are not built. It is not an offer to sell a token, and it promises no listing, liquidity, or return.
+**White paper.** 8TC - Hive Mind Coin mainnet is live. This paper describes the rules the live software enforces, the facts anyone can check on the chain, and a short list of ideas that are planned only and are not built. It is not an offer to sell a token, and it promises no listing, liquidity, or return.
 
 Date: December 3, 2026 (America/Chicago)
 
@@ -18,7 +18,7 @@ As of December 9, 2026 this repository holds this paper and the README. The node
 
 ## Abstract
 
-8TC (ticker **8TC**) is a single-chain proof-of-work network. The work function is SHA-256 (SHA256d), the same proof of work Bitcoin and Bitcoin Cash use, so SHA-256 miners such as Bitaxes and Bitcoin or Bitcoin Cash ASICs can mine it. 8TC uses AuxPoW (auxiliary proof of work, as Namecoin does) from block 0. A miner of any SHA-256 coin, such as Bitcoin (BTC) or Bitcoin Cash (BCH), can merge mine 8TC: the same work counts for both chains. 8TC can also be mined on its own, with no parent chain. The rules do not name a parent coin and do not require merge mining. ShedMiners' own pools use Bitcoin Cash as the parent.
+8TC - Hive Mind Coin (ticker **8TC**) is a single-chain proof-of-work network. The work function is SHA-256 (SHA256d), the same proof of work Bitcoin and Bitcoin Cash use, so SHA-256 miners such as Bitaxes and Bitcoin or Bitcoin Cash ASICs can mine it. 8TC uses AuxPoW (auxiliary proof of work, as Namecoin does) from block 0. A miner of any SHA-256 coin, such as Bitcoin (BTC) or Bitcoin Cash (BCH), can merge mine 8TC: the same work counts for both chains. 8TC can also be mined on its own, with no parent chain. The rules do not name a parent coin and do not require merge mining. ShedMiners' own pools use Bitcoin Cash as the parent.
 
 Blocks are targeted at 30 seconds. Spendable supply is exactly **7,000,000,009** 8TC. Genesis pays nothing and is not spendable. There is no premine and no developer fee in the consensus rules. The subsidy starts at 1,750 8TC per block and halves, by an integer right shift, every 2,000,000 blocks (about 1.9 years at the target spacing). Block 1 pays 1,759.28 8TC so the series lands on that supply exactly. Coinbase outputs mature after 100 blocks. Difficulty is Zawy LWMA-1 over a 60-block window, first applied at height 61.
 

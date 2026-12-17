@@ -2,9 +2,9 @@
   <img src="8tc-logo.jpg" alt="8TC" width="180">
 </p>
 
-# 8TC
+# 8TC - Hive Mind Coin
 
-8TC is a SHA-256 coin in the B0RG family, from the B0RG Collective. **Mainnet has been live since December 8, 2026** (11:16 PM CST).
+8TC - Hive Mind Coin is a SHA-256 coin in the B0RG family, from the B0RG Collective. **Mainnet has been live since December 8, 2026** (11:16 PM CST).
 
 It is built from Bitcoin Core 29.1 with Namecoin's merge-mining (AuxPoW) code, and uses SHA-256 proof of work, so SHA-256 miners such as Bitaxes and Bitcoin or Bitcoin Cash ASICs can mine it. 8TC is an AuxPoW chain: it can be **merge mined with any SHA-256 coin** (Bitcoin, Bitcoin Cash, and others), and it can also be mined on its own. The rules do not name a parent coin and do not require merge mining. ShedMiners' own pools use Bitcoin Cash as the parent. There is no premine and no developer fee in the consensus rules. Native addresses look like `8tc1q…` (bech32, lowercase). Legacy addresses start with `8`.
 
@@ -42,7 +42,8 @@ Genesis message: `8TC launch BCH 980961 000000000000000001527254cb32a607771583ad
 
 | | |
 |---|---|
-| Name and ticker | 8TC |
+| Name | 8TC - Hive Mind Coin |
+| Ticker | 8TC |
 | Family | B0RG Collective |
 | Codebase | Bitcoin Core 29.1 + Namecoin AuxPoW |
 | Proof of work | SHA-256 (SHA256d). AuxPoW from block 0: merge mined with any SHA-256 coin, or mined on its own |
