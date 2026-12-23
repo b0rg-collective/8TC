@@ -6,7 +6,7 @@
 
 8TC - Hive Mind Coin is a SHA-256 coin in the B0RG family, from the B0RG Collective. **Mainnet has been live since December 8, 2026** (11:16 PM CST).
 
-It is built from Bitcoin Core 29.1 with Namecoin's merge-mining (AuxPoW) code, and uses SHA-256 proof of work, so SHA-256 miners such as Bitaxes and Bitcoin or Bitcoin Cash ASICs can mine it. 8TC is an AuxPoW chain: it can be **merge mined with any SHA-256 coin** (Bitcoin, Bitcoin Cash, and others), and it can also be mined on its own. The rules do not name a parent coin and do not require merge mining. ShedMiners' own pools use Bitcoin Cash as the parent. There is no premine and no developer fee in the consensus rules. Native addresses look like `8tc1q…` (bech32, lowercase). Legacy addresses start with `8`.
+The current version, v1.1.0, is built from Bitcoin Core 32.2 with Namecoin's merge-mining (AuxPoW) code, and uses SHA-256 proof of work, so SHA-256 miners such as Bitaxes and Bitcoin or Bitcoin Cash ASICs can mine it. 8TC is an AuxPoW chain: it can be **merge mined with any SHA-256 coin** (Bitcoin, Bitcoin Cash, and others), and it can also be mined on its own. The rules do not name a parent coin and do not require merge mining. ShedMiners' own pools use Bitcoin Cash as the parent. There is no premine and no developer fee in the consensus rules. Native addresses look like `8tc1q…` (bech32, lowercase). Legacy addresses start with `8`.
 
 **What is live:** SHA-256 AuxPoW from block 0, 30-second blocks, OP_CAT enabled from block 0, zero premine (all coins mined). **What is not available yet:** Taproot is off for now, so Ordinals-style inscriptions and BRC-20-style tokens (which depend on Taproot) are not available yet.
 
@@ -20,19 +20,20 @@ Source code: [node-source branch](https://github.com/b0rg-collective/8TC/tree/no
 
 White paper: [8TC-whitepaper.md](8TC-whitepaper.md) ([PDF](8TC-whitepaper.pdf))
 
-## Download Wallet (Windows, mainnet)
+## Download (mainnet)
 
-**[Download 8TC Wallet v1.0.0 (Mainnet) for Windows](https://github.com/b0rg-collective/8TC/releases/tag/v1.0.0)** (`8TC-Wallet-v1.0.0-mainnet-win64.zip`)
+**Latest version: [8TC v1.1.0](https://github.com/b0rg-collective/8TC/releases/tag/v1.1.0)**, a security update. It is not a hard fork.
 
-- This is the **mainnet** wallet. It uses mainnet by default.
-- The wallet is unsigned, so Windows SmartScreen may warn you: click **More info**, then **Run anyway**.
-- Checksum, as listed in [SHA256SUMS.txt](https://github.com/b0rg-collective/8TC/releases/download/v1.0.0/SHA256SUMS.txt) on the release (check it before you run the wallet):
+- **Windows wallet:** [8TC-Wallet-v1.1.0-mainnet-win64.zip](https://github.com/b0rg-collective/8TC/releases/download/v1.1.0/8TC-Wallet-v1.1.0-mainnet-win64.zip)
+- **Linux node:** [8tc-v1.1.0-linux-x86_64.tar.gz](https://github.com/b0rg-collective/8TC/releases/download/v1.1.0/8tc-v1.1.0-linux-x86_64.tar.gz) (Ubuntu 22.04 or newer)
+- **Already have the wallet?** Follow the [upgrade steps](https://github.com/b0rg-collective/8TC/releases/tag/v1.1.0).
+- The Windows wallet is unsigned, so SmartScreen may warn you. Only continue if you downloaded it from the official link above.
+- Checksums, also in [SHA256SUMS](https://github.com/b0rg-collective/8TC/releases/download/v1.1.0/SHA256SUMS):
 
   ```
-  b88ba5a67bb4e3af944a50dd6c5b5e9de23cbab2cd18563a5edc145e31b7feee  8TC-Wallet-v1.0.0-mainnet-win64.zip
+  25be72111de57e545c19dedf426ec470419280a5d49d0062b44e3dedbe615031  8TC-Wallet-v1.1.0-mainnet-win64.zip
+  5c7db71d759135f81aa29bbeeb1e16c375e7c5a8bdb5df5d318396d37b12ea39  8tc-v1.1.0-linux-x86_64.tar.gz
   ```
-
-- Direct mirror: [b0rgcoin.com/downloads/8TC-Wallet-v1.0.0-mainnet-win64.zip](https://b0rgcoin.com/downloads/8TC-Wallet-v1.0.0-mainnet-win64.zip) (same file, [SHA256SUMS.txt](https://b0rgcoin.com/downloads/SHA256SUMS.txt))
 
 ## Chain facts
 
@@ -45,7 +46,7 @@ Genesis message: `8TC launch BCH 980961 000000000000000001527254cb32a607771583ad
 | Name | 8TC - Hive Mind Coin |
 | Ticker | 8TC |
 | Family | B0RG Collective |
-| Codebase | Bitcoin Core 29.1 + Namecoin AuxPoW |
+| Codebase | Bitcoin Core 32.2 + Namecoin AuxPoW (v1.1.0). v1.0.0 used Bitcoin Core 29.1 |
 | Proof of work | SHA-256 (SHA256d). AuxPoW from block 0: merge mined with any SHA-256 coin, or mined on its own |
 | AuxPoW chain ID | `0x0838` (2104) |
 | Block time | 30 seconds (target) |
