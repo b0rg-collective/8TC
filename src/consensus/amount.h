@@ -1,5 +1,5 @@
 // Copyright (c) 2009-2010 Satoshi Nakamoto
-// Copyright (c) 2009-2021 The Bitcoin Core developers
+// Copyright (c) 2009-present The Bitcoin Core developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -12,7 +12,7 @@
 typedef int64_t CAmount;
 
 /** The amount of satoshis in one BTC. */
-static constexpr CAmount COIN = 100000000;
+inline constexpr CAmount COIN{100'000'000};
 
 /** No amount larger than this (in satoshi) is valid.
  *
@@ -24,12 +24,12 @@ static constexpr CAmount COIN = 100000000;
  * for the creation of coins out of thin air modification could lead to a fork.
  * */
 /** 8TC: base subsidy (era 0) per block. */
-static constexpr CAmount EIGHTTC_BASE_SUBSIDY = 1750 * COIN;
+inline constexpr CAmount EIGHTTC_BASE_SUBSIDY{1750 * COIN};
 /** 8TC: extra paid once, by block 1, so the integer right-shift series totals exactly 7,000,000,009 8TC. */
-static constexpr CAmount EIGHTTC_BLOCK1_REMAINDER = 928000000; // 9.28 8TC
+inline constexpr CAmount EIGHTTC_BLOCK1_REMAINDER{928'000'000}; // 9.28 8TC
 /** 8TC: maximum spendable supply. */
-static constexpr CAmount EIGHTTC_MAX_SUPPLY = 7000000009LL * COIN;
-static constexpr CAmount MAX_MONEY = EIGHTTC_MAX_SUPPLY;
+inline constexpr CAmount EIGHTTC_MAX_SUPPLY{7'000'000'009LL * COIN};
+inline constexpr CAmount MAX_MONEY{EIGHTTC_MAX_SUPPLY};
 inline bool MoneyRange(const CAmount& nValue) { return (nValue >= 0 && nValue <= MAX_MONEY); }
 
 #endif // BITCOIN_CONSENSUS_AMOUNT_H

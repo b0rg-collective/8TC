@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2019 Daniel Kraft
+# Copyright (c) 2019-2026 Daniel Kraft
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -45,7 +45,7 @@ class P2PBlockGetter (P2PInterface):
   def getBlock (self, blkHash):
     self.block = None
     inv = CInv (t=2, h=int (blkHash, 16))
-    self.send_message (msg_getdata (inv=[inv]))
+    self.send_without_ping (msg_getdata (inv=[inv]))
     self.wait_until (lambda: self.block is not None)
     return self.block
 
@@ -115,10 +115,9 @@ class AuxpowZeroHashTest (BitcoinTestFramework):
     height = bestBlock["height"] + 1
     time = bestBlock["time"] + 1
 
-    block = create_block (tip, create_coinbase (height), time)
+    block = create_block (tip, create_coinbase (height), ntime=time)
     block.mark_auxpow ()
-    block.rehash ()
-    newHash = "%064x" % block.sha256
+    newHash = block.hash_hex
 
     target = b"%064x" % uint256_from_compact (block.nBits)
     auxpowHex = computeAuxpow (newHash, target, True)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2019-2021 Daniel Kraft
+# Copyright (c) 2019-2026 Daniel Kraft
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -73,10 +73,9 @@ class AuxpowInvalidPoWTest (BitcoinTestFramework):
     height = bestBlock["height"] + 1
     time = bestBlock["time"] + 1
 
-    block = create_block (tip, create_coinbase (height), time)
+    block = create_block (tip, create_coinbase (height), ntime=time)
     block.mark_auxpow ()
-    block.rehash ()
-    newHash = "%064x" % block.sha256
+    newHash = block.hash_hex
 
     return block, newHash
 

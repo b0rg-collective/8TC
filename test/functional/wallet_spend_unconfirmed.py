@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2022 The Bitcoin Core developers
+# Copyright (c) 2022-present The Bitcoin Core developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -13,9 +13,6 @@ from test_framework.util import (
 )
 
 class UnconfirmedInputTest(BitcoinTestFramework):
-    def add_options(self, parser):
-        self.add_wallet_options(parser)
-
     def set_test_params(self):
         getcontext().prec=9
         self.setup_clean_chain = True
@@ -327,7 +324,7 @@ class UnconfirmedInputTest(BitcoinTestFramework):
 
         bumped_ancestor_aware_txid = wallet.bumpfee(txid=to_be_rbfed_ancestor_aware_txid, options={"fee_rate": self.target_fee_rate * 2} )["txid"]
         bumped_ancestor_aware_tx = wallet.gettransaction(txid=bumped_ancestor_aware_txid, verbose=True)
-        self.assert_spends_only_parents(ancestor_aware_tx, [parent_txid])
+        self.assert_spends_only_parents(bumped_ancestor_aware_tx, [parent_txid])
 
         resulting_bumped_fee_rate = self.calc_fee_rate(bumped_ancestor_aware_tx)
         assert_greater_than_or_equal(resulting_bumped_fee_rate, 2*self.target_fee_rate)
