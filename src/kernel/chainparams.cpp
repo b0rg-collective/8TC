@@ -155,8 +155,8 @@ public:
 
         ApplyDeploymentOptions(opts.dep_opts);
 
-        consensus.nMinimumChainWork = uint256{};
-        consensus.defaultAssumeValid = uint256{};
+        consensus.nMinimumChainWork = uint256{"0000000000000000000000000000000000000000000018569c68e381861402c4"}; // block 63000
+        consensus.defaultAssumeValid = uint256{"74121741e27c81c951a67f67d43dae1423e5f0a90ff7b726f7ea2ac75524d3da"}; // block 63000
 
         // 8TC AuxPoW: merge mined with BCH/BTC from block 0. Chain ID 0x0838 (2104) is < 0x2000.
         consensus.nAuxpowStartHeight = 0;
@@ -205,6 +205,16 @@ public:
         m_headers_sync_params = HeadersSyncParams{
             .commitment_period = 649,
             .redownload_buffer_size = 15400,
+        };
+
+        m_checkpoints = {
+            {10000, uint256{"56de5fbf45832ab17ca7935e46f7ef11e6b2b5ac9b1cfd4214107f5e7dad6836"}},
+            {20000, uint256{"73e2e63f105f1bd5247ed40b54b27e753862a865b2f38f40d7ca16019ae0d77c"}},
+            {30000, uint256{"08a77bfbfafa4b922269ad4c4f85d110b01668eb1394590c25e0d1749453422a"}},
+            {40000, uint256{"194b042c805da5aec9d2542a2b9c7fa7f5bb6c804c13bef01dfffe243c9f45ba"}},
+            {50000, uint256{"9a982a91b5e4e10cbbe71573091e5fd362e43373e3dfb4caeaecb907faa02dff"}},
+            {60000, uint256{"4999d13dacd6cebb568da8325f7c2ed9e4cbf1a26d9c69ebdc9150a79b943f24"}},
+            {63000, uint256{"74121741e27c81c951a67f67d43dae1423e5f0a90ff7b726f7ea2ac75524d3da"}},
         };
     }
 };

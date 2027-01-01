@@ -4157,6 +4157,14 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
     assert(pindexPrev != nullptr);
     const int nHeight = pindexPrev->nHeight + 1;
 
+    // Enforce hardcoded checkpoints (node-side sync hardening; does not alter consensus on the honest chain).
+    if (const auto& checkpoints = chainman.GetParams().Checkpoints(); !checkpoints.empty()) {
+        if (const auto it = checkpoints.find(nHeight); it != checkpoints.end() && it->second != block.GetHash()) {
+            return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-checkpoint",
+                                 strprintf("block at height %d does not match checkpoint", nHeight));
+        }
+    }
+
     // Disallow legacy blocks after merge-mining start.
     const Consensus::Params& consensusParams = chainman.GetConsensus();
     if (!consensusParams.AllowLegacyBlocks(nHeight) && block.IsLegacy())

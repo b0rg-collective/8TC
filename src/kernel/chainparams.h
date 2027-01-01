@@ -16,6 +16,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -115,6 +116,7 @@ public:
     const std::string& Bech32HRP() const { return bech32_hrp; }
     const std::vector<uint8_t>& FixedSeeds() const { return vFixedSeeds; }
     const HeadersSyncParams& HeadersSync() const { return m_headers_sync_params; }
+    const std::map<int, uint256>& Checkpoints() const { return m_checkpoints; }
 
     std::optional<AssumeutxoData> AssumeutxoForHeight(int height) const
     {
@@ -198,6 +200,7 @@ protected:
     std::vector<AssumeutxoData> m_assumeutxo_data;
     ChainTxData chainTxData;
     HeadersSyncParams m_headers_sync_params;
+    std::map<int, uint256> m_checkpoints;
 
     void ApplyDeploymentOptions(const DeploymentOptions& opts);
 };
